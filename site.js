@@ -90,3 +90,31 @@ if(copyBtn){
     catch(e){selectMail();try{ok=document.execCommand('copy')}catch(e2){}}
     if(!ok)selectMail();
     say(ok?'Email address copied.':'Could not copy automatically. The address is selected: press Ctrl+C or Cmd+C.')})}
+
+// contact: visitor feedback form. No backend: the note is composed as an email the visitor sends from their own mail app.
+const fbForm=document.getElementById('feedback-form');
+if(fbForm){
+  const fbStatus=document.getElementById('fb-status'),fbThanks=document.getElementById('feedback-thanks'),
+    fbHead=document.getElementById('fb-thanks-head'),fbName=document.getElementById('fb-name'),
+    fbContact=document.getElementById('fb-contact'),fbMessage=document.getElementById('fb-message');
+  const say=m=>{fbStatus.textContent=m};
+  const openMail=()=>{
+    const name=fbName.value.trim(),contact=fbContact.value.trim(),msg=fbMessage.value.trim();
+    const subject='Portfolio feedback from '+name;
+    const body=msg+'\n\nFrom: '+name+(contact?' ('+contact+')':'')+'\nsent from saadurya-pm.vercel.app';
+    location.href='mailto:saadumukil1426@gmail.com?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body);
+  };
+  fbForm.addEventListener('submit',e=>{
+    e.preventDefault();
+    if(!fbName.value.trim()){say('Please add your name.');fbName.focus();return}
+    if(!fbMessage.value.trim()){say('Please write your feedback.');fbMessage.focus();return}
+    say('');
+    fbHead.textContent='Thank you, '+fbName.value.trim()+'.';
+    fbForm.hidden=true;fbThanks.hidden=false;
+    openMail();
+  });
+  const resend=document.getElementById('fb-resend'),again=document.getElementById('fb-again');
+  resend&&resend.addEventListener('click',openMail);
+  again&&again.addEventListener('click',()=>{
+    fbThanks.hidden=true;fbForm.hidden=false;fbForm.reset();fbStatus.textContent='';fbName.focus()});
+}

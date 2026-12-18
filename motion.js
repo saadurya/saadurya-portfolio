@@ -4,17 +4,25 @@ const de=document.documentElement;
 const reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const tl=document.querySelector('.timeline');
 if(tl){
-  const wire=tl.querySelector('.tl-wire'),base=[...wire.querySelectorAll('.tl-wire-base path')],draw=[...wire.querySelectorAll('.tl-wire-draw path')];
+  const wire=tl.querySelector('.tl-wire'),baseG=wire.querySelector('.tl-wire-base'),drawG=wire.querySelector('.tl-wire-draw');
+  const onePath=g=>{const p=g.querySelector('path')||g.appendChild(document.createElementNS('http://www.w3.org/2000/svg','path'));
+    [...g.querySelectorAll('path')].forEach(q=>{if(q!==p)q.remove()});return p};
   const updateWire=()=>{
     if(innerWidth<1100){tl.classList.remove('tl-wire-ready');return}
     const items=[...tl.querySelectorAll('.tl-item')],dots=items.map(it=>it.querySelector('.tl-dot').getBoundingClientRect()),r=tl.getBoundingClientRect();
     const pts=dots.map(d=>({x:d.left-r.left+d.width/2,y:d.top-r.top+d.height/2}));
-    const rail=r.width-8,rad=Math.min(18,Math.max(8,(pts[3].y-pts[2].y)/4));
-    const paths=[`M${pts[0].x},${pts[0].y} L${pts[1].x},${pts[1].y} L${pts[2].x},${pts[2].y}`,
-      `M${pts[2].x},${pts[2].y} H${rail-rad} Q${rail},${pts[2].y} ${rail},${pts[2].y+rad} V${pts[3].y-rad} Q${rail},${pts[3].y} ${rail-rad},${pts[3].y} H${pts[3].x}`,
-      `M${pts[3].x},${pts[3].y} L${pts[4].x},${pts[4].y}`];
+    const rows=[];pts.forEach(p=>{const row=rows.find(q=>Math.abs(q[0].y-p.y)<12);row?row.push(p):rows.push([p])});
+    const rail=r.width-8;let d='';
+    rows.forEach((row,i)=>{
+      if(i===0){d=`M${row[0].x},${row[0].y}`}
+      else{const prev=rows[i-1][rows[i-1].length-1],rad=Math.min(18,Math.max(8,(row[0].y-prev.y)/4));
+        d+=` H${rail-rad} Q${rail},${prev.y} ${rail},${prev.y+rad} V${row[0].y-rad} Q${rail},${row[0].y} ${rail-rad},${row[0].y} H${row[0].x}`}
+      row.forEach((p,j)=>{if(i===0&&j===0)return;d+=` L${p.x},${p.y}`});
+    });
     wire.setAttribute('viewBox',`0 0 ${r.width} ${r.height}`);
-    paths.forEach((d,i)=>{base[i].setAttribute('d',d);draw[i].setAttribute('d',d);const len=draw[i].getTotalLength();draw[i].style.setProperty('--wire-length',len);draw[i].style.strokeDasharray=len});
+    const bp=onePath(baseG),dp=onePath(drawG);
+    bp.setAttribute('d',d);dp.setAttribute('d',d);
+    const len=dp.getTotalLength();dp.style.setProperty('--wire-length',len);dp.style.strokeDasharray=len;
     tl.classList.add('tl-wire-ready');
   };
   updateWire();addEventListener('resize',updateWire);
